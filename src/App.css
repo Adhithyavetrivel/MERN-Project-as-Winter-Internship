@@ -619,3 +619,182 @@ a {
     animation-iteration-count: 1 !important;
   }
 }
+
+.pulseworks-logo {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  border-radius: 50%;
+  display: block;
+}
+
+
+/* PulseWorks Dark Input Theme */
+.auth-form input,
+.input-wrapper input {
+  background-color: #22201e !important;
+  color: #ECCEA8 !important;
+  caret-color: #FF9808;
+}
+
+/* Placeholder */
+.auth-form input::placeholder,
+.input-wrapper input::placeholder {
+  color: #8f8278 !important;
+  opacity: 1;
+}
+
+/* Browser Autofill Fix - Chrome */
+.auth-form input:-webkit-autofill,
+.auth-form input:-webkit-autofill:hover,
+.auth-form input:-webkit-autofill:focus,
+.auth-form input:-webkit-autofill:active,
+.input-wrapper input:-webkit-autofill,
+.input-wrapper input:-webkit-autofill:hover,
+.input-wrapper input:-webkit-autofill:focus,
+.input-wrapper input:-webkit-autofill:active {
+  -webkit-text-fill-color: #ECCEA8 !important;
+  caret-color: #FF9808 !important;
+  -webkit-box-shadow: 0 0 0 1000px #22201e inset !important;
+  box-shadow: 0 0 0 1000px #22201e inset !important;
+  transition: background-color 999999s ease-in-out 0s;
+}
+
+/* Input focus */
+.auth-form input:focus,
+.input-wrapper input:focus {
+  outline: none;
+  background-color: #22201e !important;
+}
+
+/* Checkbox should remain normal */
+.auth-form input[type="checkbox"] {
+  accent-color: #FF9808;
+}
+
+
+/* ==========================================
+   PULSEWORKS AI - LANDING PAGE ANIMATIONS
+========================================== */
+
+.pw-reveal {
+  animation: pwFadeUp 0.9s ease both;
+}
+
+.pw-reveal-delay {
+  animation-delay: 0.2s;
+}
+
+@keyframes pwFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(35px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Hero image floating */
+
+.pw-float {
+  animation: pwFloat 6s ease-in-out infinite;
+}
+
+@keyframes pwFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+/* Floating mini cards */
+
+.pw-floating-card {
+  animation: pwCardFloat 5s ease-in-out infinite;
+}
+
+.pw-floating-card-second {
+  animation-delay: 1.5s;
+}
+
+@keyframes pwCardFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* Image hover zoom */
+
+.pw-image {
+  transition: transform 0.7s ease;
+}
+
+.pw-card:hover .pw-image {
+  transform: scale(1.06);
+}
+
+/* Feature card effects */
+
+.pw-feature-card {
+  transition:
+    transform 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.pw-feature-card:hover {
+  box-shadow: 0 15px 40px rgba(255, 152, 8, 0.08);
+}
+
+/* Hero glow */
+
+.pw-image-glow {
+  animation: pwGlow 5s ease-in-out infinite alternate;
+}
+
+@keyframes pwGlow {
+  from {
+    opacity: 0.35;
+  }
+
+  to {
+    opacity: 0.75;
+  }
+}
+
+/* Buttons */
+
+.pw-button {
+  transition: all 0.3s ease;
+}
+
+.pw-button:hover {
+  box-shadow: 0 8px 30px rgba(255, 152, 8, 0.2);
+}
+
+/* Reduce motion for accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-reveal,
+  .pw-float,
+  .pw-floating-card,
+  .pw-image-glow {
+    animation: none !important;
+  }
+
+  .pw-image,
+  .pw-feature-card,
+  .pw-button {
+    transition: none !important;
+  }
+}

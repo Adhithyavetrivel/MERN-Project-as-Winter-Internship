@@ -9,7 +9,11 @@ function AuthLayout({ children, title, subtitle }) {
       {/* Left branding panel */}
       <section className="auth-brand">
         <Link to="/" className="auth-logo">
-          <Zap size={27} fill="#FF9808" />
+          <img
+            src="/pulseworks-logo.png"
+            alt="PulseWorks AI"
+            className="pulseworks-logo"
+          />
           <span>PulseWorks <b>AI</b></span>
         </Link>
 

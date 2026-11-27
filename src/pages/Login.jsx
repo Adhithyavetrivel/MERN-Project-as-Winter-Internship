@@ -1,38 +1,46 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import {
+  ArrowLeft,
   Mail,
   LockKeyhole,
   Eye,
   EyeOff,
-  ArrowRight
+  ArrowRight,
 } from "lucide-react";
 
 import AuthLayout from "../components/AuthLayout";
+import { loginUser } from "../utils/auth";
 
 function Login() {
+  const navigate = useNavigate();
+
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
-  const [form, setForm] = useState({
-    email: "",
-    password: ""
-  });
   const [error, setError] = useState("");
 
+  const [form, setForm] = useState({
+    email: "",
+    password: "",
+  });
+
   const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value
-    });
+    const { name, value } = e.target;
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
     setError("");
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setError("");
 
-    if (!form.email || !form.password) {
+    if (!form.email.trim() || !form.password) {
       setError("Please fill in all required fields.");
       return;
     }
@@ -42,10 +50,16 @@ function Login() {
       return;
     }
 
-    // Connect your backend login API here.
-    console.log("Login form:", { ...form, remember });
+    try {
+      loginUser(
+        form.email.trim().toLowerCase(),
+        form.password
+      );
 
-    setError("Login API is not connected yet.");
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err.message || "Unable to log in.");
+    }
   };
 
   return (
@@ -54,20 +68,21 @@ function Login() {
       subtitle="Enter your credentials to access your workspace."
     >
       <Link
-  to="/"
-  className="inline-flex items-center gap-2 text-sm text-[#ECCEA8] hover:text-[#FF9808] transition"
->
-  <ArrowLeft size={17} />
-  Back to Home
-</Link>
+        to="/"
+        className="inline-flex items-center gap-2 text-sm text-[#ECCEA8] hover:text-[#FF9808] transition"
+      >
+        <ArrowLeft size={17} />
+        Back to Home
+      </Link>
 
       <form className="auth-form" onSubmit={handleSubmit}>
-
+        {/* Email */}
         <div className="form-group">
           <label htmlFor="email">Email Address</label>
 
           <div className="input-wrapper">
             <Mail size={18} />
+
             <input
               id="email"
               type="email"
@@ -81,6 +96,7 @@ function Login() {
           </div>
         </div>
 
+        {/* Password */}
         <div className="form-group">
           <div className="label-row">
             <label htmlFor="password">Password</label>
@@ -104,7 +120,7 @@ function Login() {
             <button
               type="button"
               className="password-toggle"
-              onClick={() => setShowPassword(!showPassword)}
+              onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -112,22 +128,25 @@ function Login() {
           </div>
         </div>
 
+        {/* Remember Me */}
         <label className="remember-row">
           <input
             type="checkbox"
             checked={remember}
             onChange={(e) => setRemember(e.target.checked)}
           />
+
           <span>Remember me</span>
         </label>
 
+        {/* Error */}
         {error && <div className="form-error">{error}</div>}
 
+        {/* Submit */}
         <button type="submit" className="auth-submit">
           Sign In
           <ArrowRight size={18} />
         </button>
-
       </form>
 
       <div className="auth-switch">
@@ -139,7 +158,6 @@ function Login() {
         <LockKeyhole size={14} />
         Your workspace is protected and secure.
       </div>
-
     </AuthLayout>
   );
 }

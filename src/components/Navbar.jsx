@@ -1,31 +1,40 @@
+
 import { Link } from "react-router-dom";
-import { Zap, ArrowUpRight, ClipboardList } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 function Navbar() {
   return (
     <nav className="w-full bg-[#171615] border-b border-[#494848] px-6 md:px-12 py-5">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
 
+        {/* Logo */}
         <Link to="/" className="flex items-center gap-2 text-xl font-bold">
-            <Zap size={25} fill="#FF9808" className="text-[#FF9808]" />
-            <span className="text-[#ECCEA8]">
-                PulseWorks <span className="text-[#FF9808]">AI</span>
-            </span>
+          <img
+            src="/pulseworks-logo.png"
+            alt="PulseWorks AI Logo"
+            className="pulseworks-logo"
+          />
+
+          <span className="text-[#ECCEA8]">
+            PulseWorks <span className="text-[#FF9808]">AI</span>
+          </span>
         </Link>
 
         {/* Navigation Links */}
         <div className="hidden md:flex items-center gap-8">
-          <a href="#features" className="text-[#ECCEA8] hover:text-[#FF9808]">
+          <a
+            href="#features"
+            className="text-[#ECCEA8] hover:text-[#FF9808]"
+          >
             Features
           </a>
 
-          <a href="#about" className="text-[#ECCEA8] hover:text-[#FF9808]">
+          <a
+            href="#about"
+            className="text-[#ECCEA8] hover:text-[#FF9808]"
+          >
             About
           </a>
-          <Link to="/tasks/new" className="flex items-center gap-2 text-[#ECCEA8] hover:text-[#FF9808]">
-            <ClipboardList size={16} />
-            Create Task
-          </Link>
         </div>
 
         {/* Authentication Buttons */}
