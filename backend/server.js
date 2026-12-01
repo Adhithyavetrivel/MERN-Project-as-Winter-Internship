@@ -1,8 +1,9 @@
-
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import connectDB from "./config/dbConfig.js";
+import employeeRoutes from "./routes/employeeRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 
 dotenv.config();
 
@@ -12,6 +13,8 @@ app.use(cors());
 app.use(express.json());
 
 // Test API
+app.use("/api/employees", employeeRoutes);
+app.use("/api/auth", authRoutes);
 app.get("/api/hello", (req, res) => {
   res.json({
     success: true,
