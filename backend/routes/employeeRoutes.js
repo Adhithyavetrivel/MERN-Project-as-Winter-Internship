@@ -3,6 +3,7 @@ import express from "express";
 
 import {
   getEmployees,
+  getEmployee,
   addEmployee,
   updateEmployee,
   deleteEmployee
@@ -12,6 +13,7 @@ const router = express.Router();
 
 // GET - Fetch all employees
 router.get("/", getEmployees);
+router.get("/:id", getEmployee);
 
 // POST - Add employee
 router.post("/", addEmployee);

@@ -35,6 +35,10 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/tasks/:id/edit"
+          element={<ProtectedRoute><TaskForm /></ProtectedRoute>}
+        />
       </Routes>
     </BrowserRouter>
   );

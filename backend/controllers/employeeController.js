@@ -1,96 +1,49 @@
+import { randomUUID } from "node:crypto";
+import { email, fail, readFields, text } from "../middleware/validation.js";
 
-import Employee from "../model/employee.js";
+const employees = [];
+const fields = { name: text, email };
 
-// GET - Fetch all employees
-export const getEmployees = async (req, res) => {
-  try {
-    const employees = await Employee.find();
+function findEmployee(id) {
+  if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) fail(400, "Invalid employee ID.");
+  const employee = employees.find((entry) => entry._id === id);
+  if (!employee) fail(404, "Employee not found.");
+  return employee;
+}
 
-    res.status(200).json(employees);
-  } catch (error) {
-    res.status(500).json({
-      message: error.message
-    });
+function checkEmail(address, id) {
+  if (address && employees.some((employee) => employee.email === address && employee._id !== id)) {
+    fail(409, "Employee email already exists.");
   }
-};
+}
 
-// POST - Add a new employee
-export const addEmployee = async (req, res) => {
-  try {
-    const { name, email } = req.body;
+export function getEmployees(req, res) {
+  res.json(employees);
+}
 
-    const existingEmployee = await Employee.findOne({ email });
+export function getEmployee(req, res) {
+  res.json(findEmployee(req.params.id));
+}
 
-    if (existingEmployee) {
-      return res.status(400).json({
-        message: "Employee email already exists"
-      });
-    }
+export function addEmployee(req, res) {
+  const values = readFields(req.body, fields);
+  if (!values.name || !values.email) fail(400, "Name and email are required.");
+  checkEmail(values.email);
+  const employee = { _id: randomUUID(), ...values };
+  employees.push(employee);
+  res.status(201).json({ message: "Employee added successfully", employee });
+}
 
-    const employee = await Employee.create({
-      name,
-      email
-    });
+export function updateEmployee(req, res) {
+  const employee = findEmployee(req.params.id);
+  const values = readFields(req.body, fields);
+  checkEmail(values.email, employee._id);
+  Object.assign(employee, values);
+  res.json({ message: "Employee updated successfully", employee });
+}
 
-    res.status(201).json({
-      message: "Employee added successfully",
-      employee
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: error.message
-    });
-  }
-};
-
-// PUT - Update an employee
-export const updateEmployee = async (req, res) => {
-  try {
-    const { name, email } = req.body;
-
-    const employee = await Employee.findByIdAndUpdate(
-      req.params.id,
-      { name, email },
-      {
-        new: true,
-        runValidators: true
-      }
-    );
-
-    if (!employee) {
-      return res.status(404).json({
-        message: "Employee not found"
-      });
-    }
-
-    res.status(200).json({
-      message: "Employee updated successfully",
-      employee
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: error.message
-    });
-  }
-};
-
-// DELETE - Delete an employee
-export const deleteEmployee = async (req, res) => {
-  try {
-    const employee = await Employee.findByIdAndDelete(req.params.id);
-
-    if (!employee) {
-      return res.status(404).json({
-        message: "Employee not found"
-      });
-    }
-
-    res.status(200).json({
-      message: "Employee deleted successfully"
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: error.message
-    });
-  }
-};
+export function deleteEmployee(req, res) {
+  const employee = findEmployee(req.params.id);
+  employees.splice(employees.indexOf(employee), 1);
+  res.json({ message: "Employee deleted successfully" });
+}

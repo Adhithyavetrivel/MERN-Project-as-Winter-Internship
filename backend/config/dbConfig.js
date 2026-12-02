@@ -1,16 +1,7 @@
-
 import mongoose from "mongoose";
+import User from "../model/user.js";
 
-const connectDB = async () => {
-  try {
-    const conn = await mongoose.connect(process.env.MONGO_URI);
-
-    console.log(`MongoDB Connected: ${conn.connection.host}`);
-    console.log(`Database Name: ${conn.connection.name}`);
-  } catch (error) {
-    console.error(`MongoDB Connection Error: ${error.message}`);
-    process.exit(1);
-  }
-};
-
-export default connectDB;
+export default async function connectDB() {
+  await mongoose.connect(process.env.MONGO_URI, { dbName: "pulseworksDB" });
+  await User.init();
+}

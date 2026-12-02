@@ -81,7 +81,7 @@ pulsework-ai/
 
 ```bash
 git clone https://github.com/Adhithyavetrivel/MERN-Project-as-Winter-Internship
-cd pulsework-ai
+cd MERN-Project-as-Winter-Internship
 ```
 
 ### 2. Setup the Backend
@@ -90,6 +90,9 @@ cd pulsework-ai
 cd backend
 npm install
 ```
+
+Copy `backend/.env.example` to `backend/.env` and fill in the environment values.
+Create a MongoDB Atlas database user with read/write access to `pulseworksDB` and allow traffic from the backend host in Atlas Network Access. Set `MONGO_URI` to the Atlas connection string and set `JWT_SECRET` to a fresh random secret. Set `FRONTEND_ORIGIN` to the exact frontend origin. For profile images, set the three `CLOUDINARY_*` credentials with values from your Cloudinary account.
 
 Start the backend:
 
@@ -129,48 +132,19 @@ http://localhost:5173
 
 The React frontend communicates with the Express backend using REST APIs and Axios.
 
-### Axios Configuration
+### Frontend configuration
 
-Location: `frontend/src/services/api.js`
+The Axios client defaults to `http://localhost:5000/api`. Copy `frontend/.env.example` to `frontend/.env` to override `VITE_API_BASE_URL`. Sign up and sign in to manage tasks and your profile image. User management requires an administrator. Grant that role to a registered account from the backend directory:
 
-```javascript
-import axios from "axios";
-
-const api = axios.create({
-  baseURL: "http://localhost:5000/api",
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
-
-export default api;
+```bash
+npm run promote-admin -- admin@example.com
 ```
 
-### Available REST API
+### API verification
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/hello` | Test backend connectivity |
+Import `postman/PulseWorks.postman_collection.json` and set `baseUrl`, `frontendOrigin`, and the test administrator credentials. Use an isolated database. Run the folders in order, including Cleanup. Run the Cloudinary folder with a valid PNG, valid replacement WEBP, unsupported TXT, and a PNG larger than 2 MB in the Postman working directory. Verify the public ID and URL in MongoDB and confirm the previous asset is removed from Cloudinary on replacement and deletion.
 
-### Example API Response
-
-```json
-{
-  "success": true,
-  "message": "Hello from PulseWorks AI Backend!",
-  "technology": "Node.js + Express"
-}
-```
-
-### API Communication Flow
-
-1. React sends an HTTP request using Axios.
-2. Express receives the request.
-3. The backend processes the request.
-4. Express returns a JSON response.
-5. React receives and displays the response.
-
-**Note:** Frontend and backend communication currently works without a database connection.
+For browser CORS verification, open the React app at the configured origin and confirm its API requests succeed in DevTools. From an HTTP page on a different origin, confirm that an API fetch is blocked. Employee records use in-memory storage and reset when the API process restarts.
 
 ## 🧭 Application Routes
 

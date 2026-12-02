@@ -12,14 +12,6 @@ const isValidDate = (value) => {
   );
 };
 
-const getLocalToday = () => {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
-
 export const taskSchema = z.object({
   taskTitle: z
     .string()
@@ -38,12 +30,18 @@ export const taskSchema = z.object({
   dueDate: z
     .string()
     .min(1, "Please select a due date.")
-    .refine(isValidDate, "Please enter a valid due date.")
-    .refine(
-      (value) => !isValidDate(value) || value >= getLocalToday(),
-      "Due date cannot be in the past."
-    ),
+    .refine(isValidDate, "Please enter a valid due date."),
   taskStatus: z.enum(["Pending", "In Progress", "Completed"], {
     error: "Please select a task status.",
   }),
 });
+
+export const createTaskSchema = taskSchema.refine(({ dueDate }) => {
+  const today = new Date();
+  const localDay = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0")
+  ].join("-");
+  return !isValidDate(dueDate) || dueDate >= localDay;
+}, { path: ["dueDate"], message: "Due date cannot be in the past." });

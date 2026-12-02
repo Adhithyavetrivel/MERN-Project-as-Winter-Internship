@@ -36,7 +36,7 @@ function Login() {
     setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -51,9 +51,10 @@ function Login() {
     }
 
     try {
-      loginUser(
+      await loginUser(
         form.email.trim().toLowerCase(),
-        form.password
+        form.password,
+        remember
       );
 
       navigate("/dashboard");

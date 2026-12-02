@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -14,18 +14,9 @@ import {
   UserRound,
 } from "lucide-react";
 import Navbar from "../components/Navbar";
-import { taskSchema } from "../schemas/taskSchema";
+import { createTaskSchema, taskSchema } from "../schemas/taskSchema";
+import api, { apiMessage } from "../services/api";
 import "./TaskForm.css";
-
-const employees = ["John", "Sarah", "David", "Alex"];
-
-const getLocalToday = () => {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
 
 const defaultValues = {
   taskTitle: "",
@@ -43,6 +34,11 @@ function FieldError({ message }) {
 
 function TaskForm() {
   const [submitted, setSubmitted] = useState(false);
+  const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const { id } = useParams();
 
   const {
     register,
@@ -50,21 +46,52 @@ function TaskForm() {
     reset,
     formState: { errors, isSubmitting },
   } = useForm({
-    resolver: zodResolver(taskSchema),
+    resolver: zodResolver(id ? taskSchema : createTaskSchema),
     defaultValues,
     mode: "onBlur",
   });
 
-  const onSubmit = (data) => {
-    // Task 4/5 requirement: show the complete validated task in DevTools console.
-    console.log("New Task Details:", data);
-    setSubmitted(true);
-    reset(defaultValues);
+  useEffect(() => {
+    const request = new AbortController();
+    Promise.all([
+      api.get("/users", { signal: request.signal }),
+      id ? api.get(`/tasks/${id}`, { signal: request.signal }) : null
+    ]).then(([users, task]) => {
+      setEmployees(users.data);
+      if (task) {
+        const values = Object.fromEntries(Object.keys(defaultValues).map((key) => [key, task.data[key] ?? ""]));
+        values.dueDate = values.dueDate.slice(0, 10);
+        reset(values);
+      }
+    }).catch((error) => {
+      if (!request.signal.aborted) setLoadError(apiMessage(error, "Unable to load task details."));
+    }).finally(() => {
+      if (!request.signal.aborted) setLoading(false);
+    });
+    return () => request.abort();
+  }, [id, reset]);
+
+  const onSubmit = async (data) => {
+    setSubmitted(false);
+    setSaveError("");
+    try {
+      if (id) {
+        await api.put(`/tasks/${id}`, data);
+        reset(data);
+      } else {
+        await api.post("/tasks", data);
+        reset(defaultValues);
+      }
+      setSubmitted(true);
+    } catch (error) {
+      setSaveError(apiMessage(error, "Unable to save the task."));
+    }
   };
 
   const handleReset = () => {
-    reset(defaultValues);
+    reset();
     setSubmitted(false);
+    setSaveError("");
   };
 
   return (
@@ -72,9 +99,9 @@ function TaskForm() {
       <Navbar />
       <main className="task-page">
         <div className="task-container">
-          <Link to="/" className="task-back-link">
+          <Link to="/dashboard" className="task-back-link">
             <ArrowLeft size={16} />
-            Back to Home
+            Back to Dashboard
           </Link>
 
           <header className="task-heading">
@@ -83,7 +110,7 @@ function TaskForm() {
             </div>
             <div>
               <p className="task-eyebrow">WORKSPACE / TASKS</p>
-              <h1>Create New Task</h1>
+              <h1>{id ? "Edit Task" : "Create New Task"}</h1>
               <p className="task-subtitle">
                 Add details, assign an employee and track the task.
               </p>
@@ -93,12 +120,13 @@ function TaskForm() {
           {submitted && (
             <div className="task-success" role="status">
               <CheckCircle2 size={19} />
-              Task details were submitted successfully. Check your browser
-              console for the submitted data.
+              Task saved successfully.
             </div>
           )}
 
-          <form className="task-form" onSubmit={handleSubmit(onSubmit)} noValidate>
+          {loading && <p role="status">Loading task form…</p>}
+          <FieldError message={loadError || saveError} />
+          {!loading && !loadError && <form className="task-form" onSubmit={handleSubmit(onSubmit)} noValidate>
             <div className="task-group">
               <label htmlFor="taskTitle">Task Title <span>*</span></label>
               <div className="task-input">
@@ -144,7 +172,7 @@ function TaskForm() {
                   >
                     <option value="">Select employee</option>
                     {employees.map((employee) => (
-                      <option key={employee} value={employee}>{employee}</option>
+                      <option key={employee._id} value={employee._id}>{employee.name}</option>
                     ))}
                   </select>
                 </div>
@@ -178,7 +206,6 @@ function TaskForm() {
                   <input
                     id="dueDate"
                     type="date"
-                    min={getLocalToday()}
                     aria-invalid={Boolean(errors.dueDate)}
                     {...register("dueDate")}
                   />
@@ -216,10 +243,10 @@ function TaskForm() {
               </button>
               <button type="submit" className="create-btn" disabled={isSubmitting}>
                 <Plus size={19} />
-                {isSubmitting ? "Creating..." : "Create Task"}
+                {isSubmitting ? "Saving…" : id ? "Save Changes" : "Create Task"}
               </button>
             </div>
-          </form>
+          </form>}
         </div>
       </main>
     </>

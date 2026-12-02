@@ -2,14 +2,13 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
   UserRound,
   Mail,
   LockKeyhole,
   Building2,
   Eye,
   EyeOff,
-  ArrowRight,
+  ArrowRight
 } from "lucide-react";
 
 import AuthLayout from "../components/AuthLayout";
@@ -22,13 +21,14 @@ function Signup() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
     email: "",
     organization: "",
     password: "",
-    confirmPassword: "",
+    confirmPassword: ""
   });
 
   const handleChange = (e) => {
@@ -36,24 +36,28 @@ function Signup() {
 
     setForm((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: value
     }));
-
-    setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (Object.values(form).some((value) => !value.trim())) {
-      setError("Please complete all fields.");
+    if (
+      !form.name.trim() ||
+      !form.email.trim() ||
+      !form.organization.trim() ||
+      !form.password ||
+      !form.confirmPassword
+    ) {
+      setError("Please fill in all fields.");
       return;
     }
 
-    if (!emailPattern.test(form.email)) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(form.email.trim())) {
       setError("Please enter a valid email address.");
       return;
     }
@@ -69,20 +73,25 @@ function Signup() {
     }
 
     if (!accepted) {
-      setError("Please accept the Terms and Conditions.");
+      setError("Please accept the Terms of Service and Privacy Policy.");
       return;
     }
 
     try {
-      signupUser(
+      setLoading(true);
+
+      await signupUser(
         form.name.trim(),
         form.email.trim().toLowerCase(),
+        form.organization.trim(),
         form.password
       );
 
       navigate("/dashboard");
     } catch (err) {
       setError(err.message || "Unable to create your account.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -91,22 +100,11 @@ function Signup() {
       title="Create your account."
       subtitle="Start building a smarter and more productive workspace."
     >
-      <Link
-        to="/"
-        className="inline-flex items-center gap-2 text-sm text-[#ECCEA8] hover:text-[#FF9808] transition"
-      >
-        <ArrowLeft size={17} />
-        Back to Home
-      </Link>
-
       <form className="auth-form signup-form" onSubmit={handleSubmit}>
-        {/* Full Name */}
         <div className="form-group">
           <label htmlFor="name">Full Name</label>
-
           <div className="input-wrapper">
             <UserRound size={18} />
-
             <input
               id="name"
               type="text"
@@ -115,18 +113,14 @@ function Signup() {
               value={form.name}
               onChange={handleChange}
               autoComplete="name"
-              required
             />
           </div>
         </div>
 
-        {/* Email */}
         <div className="form-group">
           <label htmlFor="email">Work Email</label>
-
           <div className="input-wrapper">
             <Mail size={18} />
-
             <input
               id="email"
               type="email"
@@ -135,18 +129,14 @@ function Signup() {
               value={form.email}
               onChange={handleChange}
               autoComplete="email"
-              required
             />
           </div>
         </div>
 
-        {/* Organization */}
         <div className="form-group">
           <label htmlFor="organization">Organization Name</label>
-
           <div className="input-wrapper">
             <Building2 size={18} />
-
             <input
               id="organization"
               type="text"
@@ -155,18 +145,14 @@ function Signup() {
               value={form.organization}
               onChange={handleChange}
               autoComplete="organization"
-              required
             />
           </div>
         </div>
 
-        {/* Password */}
         <div className="form-group">
           <label htmlFor="password">Password</label>
-
           <div className="input-wrapper">
             <LockKeyhole size={18} />
-
             <input
               id="password"
               type={showPassword ? "text" : "password"}
@@ -175,27 +161,22 @@ function Signup() {
               value={form.password}
               onChange={handleChange}
               autoComplete="new-password"
-              required
             />
-
             <button
               type="button"
               className="password-toggle"
               onClick={() => setShowPassword((prev) => !prev)}
-              aria-label="Toggle password visibility"
+              aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
         </div>
 
-        {/* Confirm Password */}
         <div className="form-group">
           <label htmlFor="confirmPassword">Confirm Password</label>
-
           <div className="input-wrapper">
             <LockKeyhole size={18} />
-
             <input
               id="confirmPassword"
               type={showConfirm ? "text" : "password"}
@@ -204,54 +185,50 @@ function Signup() {
               value={form.confirmPassword}
               onChange={handleChange}
               autoComplete="new-password"
-              required
             />
-
             <button
               type="button"
               className="password-toggle"
               onClick={() => setShowConfirm((prev) => !prev)}
-              aria-label="Toggle confirm password visibility"
+              aria-label={
+                showConfirm ? "Hide password" : "Show password"
+              }
             >
               {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
         </div>
 
-        {/* Terms */}
-        <label className="terms-row">
+        <div className="terms-row">
           <input
             type="checkbox"
+            id="terms"
             checked={accepted}
-            onChange={(e) => {
-              setAccepted(e.target.checked);
-              setError("");
-            }}
+            onChange={(e) => setAccepted(e.target.checked)}
           />
+          <label htmlFor="terms">
+            I agree to the <Link to="/terms">Terms of Service</Link> and{" "}
+            <Link to="/privacy">Privacy Policy</Link>.
+          </label>
+        </div>
 
-          <span>
-            I agree to the <a href="/terms">Terms of Service</a> and
-            <a href="/privacy"> Privacy Policy</a>.
-          </span>
-        </label>
-
-        {/* Error */}
         {error && <div className="form-error">{error}</div>}
 
-        {/* Submit */}
-        <button type="submit" className="auth-submit">
-          Create Account
-          <ArrowRight size={18} />
+        <button
+          type="submit"
+          className="auth-submit"
+          disabled={loading}
+        >
+          {loading ? "Creating Account..." : "Create Account"}
+          {!loading && <ArrowRight size={18} />}
         </button>
       </form>
 
       <div className="auth-switch">
-        Already have an account?
-        <Link to="/login"> Sign in</Link>
+        Already have an account? <Link to="/login">Sign in</Link>
       </div>
 
-      <div className="auth-security">
-        <LockKeyhole size={14} />
+      <div className="security-note">
         Your workspace is protected and secure.
       </div>
     </AuthLayout>
