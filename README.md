@@ -1,229 +1,141 @@
-# PulseWorks AI – Secure Enterprise Workspace
+PulseWorks AI
+PulseWorks AI is a full-stack workspace application for managing tasks and team members. The React dashboard displays live task and team data from an Express API backed by MongoDB. Authentication uses hashed passwords and JWTs, with administrator-only user management.
 
-**PulseWorks AI** is an AI-powered enterprise workspace platform designed to improve team collaboration, task management, productivity, and workplace security.
+AI assistance, notifications, and a live activity feed are planned features; they are not implemented in the current application.
+Features
+- Account registration and login with bcrypt password hashing and JWT authentication.
+- Protected dashboard and task routes.
+- Task creation, listing, editing, and deletion, with title, description, assignee, priority, due date, status, and optional attachment.
+- Dashboard metrics and task summaries by status and priority, calculated from API data.
+- Team member listing and administrator-only user creation, editing, and deletion.
+- Profile image upload and deletion through Cloudinary. Uploads are limited to JPG, JPEG, PNG, or WEBP images up to 2 MB.
+- Validated task attachments: PDF, PNG, JPG/JPEG, DOCX, or XLSX, up to 10 MB.
+- Helmet security headers, origin-restricted CORS, request validation, and centralized API error handling.
+Tech stack
+Area	Technologies
+Frontend	React, Vite, Tailwind CSS, React Router, Axios, Recharts, React Hook Form, Zod, Lucide React
+Backend	Node.js, Express, Mongoose, MongoDB Atlas, bcryptjs, JSON Web Token, Helmet, CORS, Multer, Cloudinary
 
-The project follows a MERN-based architecture with a React frontend and a Node.js/Express backend.
 
-## 🚀 Project Overview
-
-PulseWorks AI aims to provide a centralized digital workspace where teams can:
-
-- Manage and track tasks.
-- Collaborate with team members.
-- Monitor workplace activities.
-- Access productivity analytics.
-- Use AI-powered assistance.
-- Maintain a secure working environment.
-
-## 🛠️ Tech Stack
-
-### Frontend
-- React.js
-- JavaScript
-- Tailwind CSS
-- Axios
-- React Router
-- Lucide React
-- Vite
-
-### Backend
-- Node.js
-- Express.js
-- CORS
-- dotenv
-- Nodemon
-
-### Planned Technologies
-- MongoDB
-- Mongoose
-- JWT Authentication
-- Role-Based Access Control
-- AI integration
-
-## 📁 Project Structure
-
-```text
+Project structure
 pulsework-ai/
-│
 ├── frontend/
 │   ├── public/
-│   ├── src/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   │   ├── ProtectedRoute.jsx
-│   │   │   └── BackendTest.jsx
-│   │   ├── pages/
-│   │   │   ├── Home.jsx
-│   │   │   ├── Login.jsx
-│   │   │   ├── Signup.jsx
-│   │   │   ├── Dashboard.jsx
-│   │   │   └── TaskForm.jsx
-│   │   ├── services/
-│   │   │   └── api.js
-│   │   ├── App.jsx
-│   │   ├── App.css
-│   │   └── index.css
-│   ├── package.json
-│   └── vite.config.js
-│
-├── backend/
-│   ├── server.js
-│   ├── package.json
-│   └── .env
-│
-├── .gitignore
-└── README.md
-```
-
-## ⚙️ Installation and Setup
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/Adhithyavetrivel/MERN-Project-as-Winter-Internship
-cd MERN-Project-as-Winter-Internship
-```
-
-### 2. Setup the Backend
-
-```bash
+│   └── src/
+│       ├── components/       # Auth layout, protected route, upload controls
+│       ├── pages/            # Home, login, signup, dashboard, task form
+│       ├── schemas/          # Task form validation
+│       ├── services/         # Axios API client
+│       └── utils/            # Authentication helpers
+└── backend/
+    ├── config/               # MongoDB, CORS, Helmet, Cloudinary
+    ├── controllers/          # Auth, tasks, users, uploads, employees
+    ├── middleware/           # Authentication, validation, upload handling
+    ├── model/                # Mongoose models
+    ├── routes/               # Express API routes
+    ├── scripts/              # Administrator setup
+    └── server.js
+Requirements
+- Node.js and npm
+- MongoDB Atlas or another MongoDB connection string
+- Cloudinary credentials for profile image upload and deletion
+Local setup
+Clone the assigned repository, then open two terminals from the project root.
+1. Configure and start the backend
 cd backend
 npm install
-```
+Create backend/.env with your local values:
+PORT=5000
+MONGO_URI=mongodb+srv://<database-user>:<database-password>@<cluster-host>/?retryWrites=true&w=majority
+JWT_SECRET=<long-random-secret>
+FRONTEND_ORIGIN=http://localhost:5173
 
-Copy `backend/.env.example` to `backend/.env` and fill in the environment values.
-Create a MongoDB Atlas database user with read/write access to `pulseworksDB` and allow traffic from the backend host in Atlas Network Access. Set `MONGO_URI` to the Atlas connection string and set `JWT_SECRET` to a fresh random secret. Set `FRONTEND_ORIGIN` to the exact frontend origin. For profile images, set the three `CLOUDINARY_*` credentials with values from your Cloudinary account.
+# Needed for profile image uploads
+CLOUDINARY_CLOUD_NAME=<cloud-name>
+CLOUDINARY_API_KEY=<api-key>
+CLOUDINARY_API_SECRET=<api-secret>
+The database name is configured as pulseworksDB. In MongoDB Atlas, create a database user and allow connections from your development machine. URL-encode special characters in the database password before placing it in MONGO_URI. Keep .env private; it is excluded from Git.
 
-Start the backend:
-
-```bash
-node server.js
-```
-
-Alternatively, use Nodemon during development:
-
-```bash
+Start the API:
 npm run dev
-```
-
-Backend URL:
-
-```text
-http://localhost:5000
-```
-
-### 3. Setup the Frontend
-
-Open another terminal:
-
-```bash
+The backend listens on http://localhost:5000 by default. It connects to MongoDB before starting to listen; if the connection fails, check the database URI and Atlas network access.
+2. Configure and start the frontend
+In a second terminal from the project root:
 cd frontend
 npm install
+The Axios client defaults to http://localhost:5000/api. To change it, copy frontend/.env.example to frontend/.env.local and set:
+VITE_API_BASE_URL=http://localhost:5000/api
+Start Vite:
 npm run dev
-```
+Open http://localhost:5173. If you use a different frontend origin, set FRONTEND_ORIGIN in backend/.env to that exact origin and restart the backend.
+Application pages
+Route	Page	Access
+/	Home	Public
+/signup	Create account	Public
+/login	Sign in	Public
+/dashboard	Workspace dashboard	Signed in
+/tasks/new	Create task	Signed in
+/tasks/:id/edit	Edit task	Signed in
 
-Frontend development URL:
 
-```text
-http://localhost:5173
-```
+API overview
+All API routes use the /api prefix. Protected endpoints require Authorization: Bearer <token>.
+Authentication — /api/auth
+Method	Path	Access	Purpose
+POST	/register	Public	Register and return a JWT session
+POST	/login	Public	Authenticate and return a JWT session
+GET	/me	Signed in	Return the current account
 
-## 🔗 Frontend and Backend Communication
 
-The React frontend communicates with the Express backend using REST APIs and Axios.
+POST /signup is also retained as a registration alias.
+Tasks — /api/tasks
+Method	Path	Access	Purpose
+GET	/	Signed in	List tasks
+GET	/:id	Signed in	Get one task
+POST	/	Signed in	Create a task; accepts task fields and an optional validated attachment
+PUT	/:id	Signed in	Update a task
+DELETE	/:id	Signed in	Delete a task
 
-### Frontend configuration
 
-The Axios client defaults to `http://localhost:5000/api`. Copy `frontend/.env.example` to `frontend/.env` to override `VITE_API_BASE_URL`. Sign up and sign in to manage tasks and your profile image. User management requires an administrator. Grant that role to a registered account from the backend directory:
+Task status values are Pending, In Progress, and Completed; priority values are Low, Medium, and High. A task assignee must be an existing user.
+Users — /api/users
+Method	Path	Access	Purpose
+GET	/	Signed in	List users
+GET	/:id	Signed in	Get one user
+POST	/	Admin	Create a user
+PUT	/:id	Admin	Update a user
+DELETE	/:id	Admin	Delete a non-admin user
+POST	/me/profile-image	Signed in	Upload or replace the current user's profile image
+DELETE	/me/profile-image	Signed in	Delete the current user's profile image
 
-```bash
+
+Other routes
+- /api/employees provides employee CRUD using in-memory data; records reset when the backend restarts.
+- POST /api/upload accepts an authenticated, validated task attachment.
+- GET /api/hello returns a simple API response for connectivity checks.
+Administrator setup
+Register an account first, then promote it from the backend directory:
 npm run promote-admin -- admin@example.com
-```
+This command requires the backend environment variables and an existing account with that email address.
+Useful scripts
+Run these from their respective directories:
+Directory	Command	Purpose
+frontend	npm run dev	Start the Vite development server
+frontend	npm run build	Build the frontend for production
+frontend	npm run lint	Run ESLint
+backend	npm run dev	Start the API with Nodemon
+backend	npm start	Start the API with Node.js
+backend	npm run promote-admin -- <email>	Promote a registered account to administrator
 
-### API verification
 
-Import `postman/PulseWorks.postman_collection.json` and set `baseUrl`, `frontendOrigin`, and the test administrator credentials. Use an isolated database. Run the folders in order, including Cleanup. Run the Cloudinary folder with a valid PNG, valid replacement WEBP, unsupported TXT, and a PNG larger than 2 MB in the Postman working directory. Verify the public ID and URL in MongoDB and confirm the previous asset is removed from Cloudinary on replacement and deletion.
-
-For browser CORS verification, open the React app at the configured origin and confirm its API requests succeed in DevTools. From an HTTP page on a different origin, confirm that an API fetch is blocked. Employee records use in-memory storage and reset when the API process restarts.
-
-## 🧭 Application Routes
-
-| Route | Page | Access |
-|---|---|---|
-| `/` | Home | Public |
-| `/login` | Login | Public |
-| `/signup` | Signup | Public |
-| `/dashboard` | Dashboard | Protected |
-| `/tasks/new` | Task Form | Protected |
-
-## 🎨 UI Theme
-
-PulseWorks AI uses a modern dark SaaS interface with warm accent colors.
-
-| Color | Hex Code | Purpose |
-|---|---|---|
-| Orange | `#FF9808` | Primary accent |
-| Beige | `#ECCEA8` | Secondary accent |
-| Rose | `#A98585` | Supporting accent |
-| Charcoal | `#494848` | UI elements |
-
-## 📌 Planned Features
-
-- User registration and authentication.
-- Secure JWT-based login.
-- Role-based access for administrators and employees.
-- Task creation, assignment, and tracking.
-- Workspace dashboard and analytics.
-- File management.
-- AI-powered task summaries.
-- AI document question answering.
-- Real-time activity feed.
-- Notifications and team collaboration.
-- Audit logs and security monitoring.
-
-## 🔐 Security Considerations
-
-Planned security implementations:
-
-- Password hashing.
-- JWT-based authentication.
-- Role-based authorization.
-- Environment variable management.
-- API validation and error handling.
-- Secure CORS configuration.
-- Rate limiting.
-
-## 📈 Development Progress
-
-### Completed
-- [x] React frontend initialized.
-- [x] Home landing page developed.
-- [x] Login and Signup interfaces developed.
-- [x] React Router navigation configured.
-- [x] Express backend initialized.
-- [x] Basic REST API created.
-- [x] Axios installed and configured.
-- [x] React-to-Express API communication tested.
-- [x] Frontend and backend separated into independent directories.
-
-### Upcoming
-- [ ] MongoDB integration.
-- [ ] User registration API.
-- [ ] User login API.
-- [ ] JWT authentication.
-- [ ] Role-based access control.
-- [ ] Task management APIs.
-- [ ] Dashboard data integration.
-- [ ] AI-powered features.
-
----
-
-## 👨‍💻 Development
-
-PulseWorks AI is being developed as a full-stack enterprise workspace project.
-
-**Project:** PulseWorks AI  
-**Architecture:** MERN Stack  
-**Status:** Active Development
-
-*Building a smarter, more secure, and productive digital workspace.*
+Security notes
+- Never commit .env files, database credentials, JWT secrets, or Cloudinary secrets.
+- Passwords are hashed before storage and omitted from user API responses.
+- User and task endpoints validate input and MongoDB IDs; user updates accept only approved fields.
+- CORS allows the configured frontend origin. Use the exact scheme, host, and port in FRONTEND_ORIGIN.
+- Profile image uploads check file extensions, MIME types, and file contents before sending images to Cloudinary.
+Planned work
+- AI task summaries and AI document assistance.
+- Projects beyond the current task management flows.
+- Notifications and real-time activity feeds.
+- Analytics and audit logs.s
