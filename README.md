@@ -1,4 +1,4 @@
-PulseWorks AI
+
 PulseWorks AI is a full-stack workspace application for managing tasks and team members. The React dashboard displays live task and team data from an Express API backed by MongoDB. Authentication uses hashed passwords and JWTs, with administrator-only user management.
 
 AI assistance, notifications, and a live activity feed are planned features; they are not implemented in the current application.
