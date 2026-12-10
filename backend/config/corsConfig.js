@@ -6,6 +6,7 @@ export default {
     }
     callback(null, Boolean(origin));
   },
+  credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE"],
-  allowedHeaders: ["Authorization", "Content-Type"]
+  allowedHeaders: ["Content-Type"]
 };

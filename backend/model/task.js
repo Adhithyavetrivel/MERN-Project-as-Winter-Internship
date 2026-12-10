@@ -40,6 +40,8 @@ const taskSchema = new mongoose.Schema(
       type: String,
       required: true
     },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    project: { type: mongoose.Schema.Types.ObjectId, ref: "Project", index: true },
     priority: {
       type: String,
       enum: ["Low", "Medium", "High"],
@@ -52,10 +54,15 @@ const taskSchema = new mongoose.Schema(
     },
     taskStatus: {
       type: String,
-      enum: ["Pending", "In Progress", "Completed"],
+      enum: ["Pending", "In Progress", "In Review", "Completed"],
       default: "Pending",
       required: true
     },
+    comments: [{
+      author: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+      message: { type: String, required: true, maxlength: 2000 },
+      createdAt: { type: Date, default: Date.now }
+    }],
     attachment: {
       type: attachmentSchema,
       default: null

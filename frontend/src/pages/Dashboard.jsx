@@ -1,3 +1,6 @@
+import ActivityFeed from "../components/ActivityFeed";
+import WorkspaceManagement from "../components/WorkspaceManagement";
+import TaskSummarizer from "../components/TaskSummarizer";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -30,6 +33,7 @@ import { logoutUser } from "../utils/auth";
 const statuses = [
   { name: "Completed", color: "#4ade80" },
   { name: "In Progress", color: "#FF9808" },
+  { name: "In Review", color: "#c4b5fd" },
   { name: "Pending", color: "#A98585" },
 ];
 
@@ -52,6 +56,7 @@ function UserForm({ user, onSave, onCancel, busy }) {
         event.preventDefault();
         const values = Object.fromEntries(new FormData(event.currentTarget));
         if (!values.password && user) delete values.password;
+        values.active = values.active === "true";
         onSave(values);
       }}
     >
@@ -66,6 +71,19 @@ function UserForm({ user, onSave, onCancel, busy }) {
       </label>
       <label className="text-sm text-[#c0aa93]">{user ? "New password (optional)" : "Password"}
         <input className={field} name="password" type="password" autoComplete="new-password" minLength={8} required={!user} />
+      </label>
+      <label className="text-sm text-[#c0aa93]">Role
+        <select className={field} name="role" defaultValue={user?.role === "member" ? "employee" : user?.role ?? "employee"}>
+          <option value="employee">Employee</option>
+          <option value="manager">Manager</option>
+          <option value="admin">Admin</option>
+        </select>
+      </label>
+      <label className="text-sm text-[#c0aa93]">Account status
+        <select className={field} name="active" defaultValue={String(user?.active !== false)}>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
       </label>
       <div className="flex items-end gap-2 sm:col-span-2">
         <button className={primary} disabled={busy}>Save user</button>
@@ -148,7 +166,23 @@ function TaskAnalytics({ tasks, statusCounts, loading }) {
   );
 }
 
-function Dashboard() {
+function ListControls({ search, setSearch, filter, setFilter, choices, label, page, setPage, total }) {
+  const last = Math.max(1, Math.ceil(total / 10));
+  return <div className="mb-4 flex flex-wrap items-center gap-2">
+    <input className={control} aria-label={`Search ${label}`} placeholder={`Search ${label}`}
+      value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+    <select className={control} aria-label={`Filter ${label}`}
+      value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }}>
+      <option value="">All {label}</option>
+      {choices.map(([value, caption]) => <option key={value} value={value}>{caption}</option>)}
+    </select>
+    <button className={control} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+    <span className="text-sm">Page {page} of {last}</span>
+    <button className={control} disabled={page >= last} onClick={() => setPage(page + 1)}>Next</button>
+  </div>;
+}
+
+function Dashboard({ user }) {
   const navigate = useNavigate();
   const [data, setData] = useState({ tasks: [], users: [], user: null });
   const [loading, setLoading] = useState(true);
@@ -157,13 +191,19 @@ function Dashboard() {
   const [warning, setWarning] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [editor, setEditor] = useState(null);
+  const [taskSearch, setTaskSearch] = useState("");
+  const [taskFilter, setTaskFilter] = useState("");
+  const [taskPage, setTaskPage] = useState(1);
+  const [userSearch, setUserSearch] = useState("");
+  const [userFilter, setUserFilter] = useState("");
+  const [userPage, setUserPage] = useState(1);
 
   useEffect(() => {
     const request = new AbortController();
     const options = { signal: request.signal };
     Promise.all([
       api.get("/tasks", options),
-      api.get("/users", options),
+      user.role === "admin" ? api.get("/users", options) : { data: [user] },
       api.get("/auth/me", options),
     ])
       .then(([tasks, users, session]) => {
@@ -172,7 +212,6 @@ function Dashboard() {
       .catch((failure) => {
         if (request.signal.aborted) return;
         if (failure.response?.status === 401) {
-          logoutUser();
           navigate("/login");
           return;
         }
@@ -182,7 +221,7 @@ function Dashboard() {
         if (!request.signal.aborted) setLoading(false);
       });
     return () => request.abort();
-  }, [navigate, refresh]);
+  }, [navigate, refresh, user]);
 
   const reload = () => {
     setLoading(true);
@@ -206,6 +245,7 @@ function Dashboard() {
     }
   };
 
+  const canCreate = ["admin", "manager"].includes(user.role);
   const admin = data.user?.role === "admin";
   const assignees = useMemo(() => new Map(data.users.map((user) => [user._id, user.name])), [data.users]);
   const statusCounts = Object.fromEntries(statuses.map(({ name }) => [
@@ -215,14 +255,30 @@ function Dashboard() {
   const metrics = [
     { title: "Total Tasks", value: data.tasks.length, Icon: ClipboardList, color: "#FF9808" },
     { title: "Completed Tasks", value: statusCounts.Completed, Icon: CheckCircle2, color: "#4ade80" },
-    { title: "Team Members", value: data.users.length, Icon: Users, color: "#ECCEA8" },
+    ...(admin ? [
+      { title: "Total Users", value: data.users.length, Icon: Users, color: "#ECCEA8" },
+      { title: "Active Users", value: data.users.filter((person) => person.active !== false).length, Icon: Users, color: "#ECCEA8" },
+    ] : []),
+    { title: "Assigned to Me", value: data.tasks.filter((task) => task.assignedEmployee === user._id).length, Icon: UserRound, color: "#ECCEA8" },
+    { title: "Overdue Tasks", value: data.tasks.filter((task) => task.taskStatus !== "Completed" && task.dueDate?.slice(0, 10) < new Date().toISOString().slice(0, 10)).length, Icon: Clock3, color: "#f87171" },
     { title: "Pending Tasks", value: statusCounts.Pending, Icon: Clock3, color: "#A98585" },
   ];
   const tasks = useMemo(() => [...data.tasks].sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0)), [data.tasks]);
 
-  const handleLogout = () => {
-    logoutUser();
-    navigate("/login");
+  const filteredTasks = tasks.filter((task) => (!taskFilter || task.taskStatus === taskFilter) &&
+    `${task.taskTitle} ${task.description}`.toLowerCase().includes(taskSearch.trim().toLowerCase()));
+  const filteredUsers = data.users.filter((person) => (!userFilter || (person.role === "member" ? "employee" : person.role) === userFilter) &&
+    `${person.name} ${person.email}`.toLowerCase().includes(userSearch.trim().toLowerCase()));
+  const currentTaskPage = Math.min(taskPage, Math.max(1, Math.ceil(filteredTasks.length / 10)));
+  const currentUserPage = Math.min(userPage, Math.max(1, Math.ceil(filteredUsers.length / 10)));
+
+  const handleLogout = async () => {
+    try {
+      await logoutUser();
+      navigate("/login");
+    } catch (error) {
+      setError(apiMessage(error, "Unable to log out. Try again."));
+    }
   };
 
   return (
@@ -266,7 +322,7 @@ function Dashboard() {
               <button className={`${control} inline-flex items-center gap-2`} onClick={reload} disabled={loading || busy}>
                 <RefreshCw size={16} className={loading ? "animate-spin" : ""} aria-hidden="true" /> Refresh
               </button>
-              <Link className={primary} to="/tasks/new"><Plus size={18} aria-hidden="true" /> Create Task</Link>
+              {canCreate && <Link className={primary} to="/tasks/new"><Plus size={18} aria-hidden="true" /> Create Task</Link>}
               <button onClick={handleLogout} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-400 transition hover:bg-red-400/10 md:hidden">
                 <LogOut size={16} aria-hidden="true" /> Log out
               </button>
@@ -296,6 +352,9 @@ function Dashboard() {
           </section>
 
           <TaskAnalytics tasks={data.tasks} statusCounts={statusCounts} loading={loading} />
+          <TaskSummarizer />
+          <WorkspaceManagement user={user} users={data.users} />
+          <ActivityFeed />
 
           <section id="tasks" className={`${panel} scroll-mt-5`}>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -303,14 +362,17 @@ function Dashboard() {
                 <h2 className="text-xl font-bold">Recent Tasks</h2>
                 <p className="mt-1 text-sm text-gray-400">Your latest workspace tasks</p>
               </div>
-              <Link to="/tasks/new" className="text-sm font-medium text-[#FF9808] hover:underline">+ Create Task</Link>
+              {canCreate && <Link to="/tasks/new" className="text-sm font-medium text-[#FF9808] hover:underline">+ Create Task</Link>}
             </div>
-            {!loading && !tasks.length ? (
+            <ListControls search={taskSearch} setSearch={setTaskSearch} filter={taskFilter}
+              setFilter={setTaskFilter} choices={statuses.map(({ name }) => [name, name])} label="tasks"
+              page={currentTaskPage} setPage={setTaskPage} total={filteredTasks.length} />
+            {!loading && !filteredTasks.length ? (
               <div className="rounded-xl border border-dashed border-[#494848] p-8 text-center">
                 <ClipboardList className="mx-auto mb-3 text-[#A98585]" aria-hidden="true" />
                 <p className="font-medium">No tasks yet</p>
                 <p className="mt-1 text-sm text-gray-400">Create a task to start tracking work in your workspace.</p>
-                <Link to="/tasks/new" className={`${primary} mt-4`}>Create your first task</Link>
+                {canCreate && <Link to="/tasks/new" className={`${primary} mt-4`}>Create your first task</Link>}
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -326,7 +388,7 @@ function Dashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {tasks.map((task) => {
+                    {filteredTasks.slice((currentTaskPage - 1) * 10, currentTaskPage * 10).map((task) => {
                       const status = statuses.find((item) => item.name === task.taskStatus);
                       const priority = priorities.find((item) => item.name === task.priority);
                       return (
@@ -344,9 +406,9 @@ function Dashboard() {
                           <td className="py-4">
                             <div className="flex gap-2">
                               <Link className={control} to={`/tasks/${task._id}/edit`}>Edit</Link>
-                              <button className={`${control} text-red-300`} disabled={busy} onClick={() => {
+                              {admin && <button className={`${control} text-red-300`} disabled={busy} onClick={() => {
                                 if (window.confirm(`Delete “${task.taskTitle}”?`)) mutate(() => api.delete(`/tasks/${task._id}`));
-                              }}>Delete</button>
+                              }}>Delete</button>}
                             </div>
                           </td>
                         </tr>
@@ -366,13 +428,16 @@ function Dashboard() {
               </div>
               {admin && <button className={primary} disabled={busy} onClick={() => setEditor({})}><Plus size={17} aria-hidden="true" /> Add Member</button>}
             </div>
+            {admin && <ListControls search={userSearch} setSearch={setUserSearch} filter={userFilter}
+              setFilter={setUserFilter} choices={[["admin", "Admin"], ["manager", "Manager"], ["employee", "Employee"]]}
+              label="users" page={currentUserPage} setPage={setUserPage} total={filteredUsers.length} />}
             {editor && <div className="mb-5"><UserForm key={editor._id || "new"} user={editor._id ? editor : null} busy={busy}
               onCancel={() => setEditor(null)}
               onSave={(values) => mutate(() => editor._id ? api.put(`/users/${editor._id}`, values) : api.post("/users", values))}
             /></div>}
             {!loading && !data.users.length ? <p className="text-sm text-gray-400">No team members to display.</p> : (
               <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {data.users.map((user) => (
+                {filteredUsers.slice((currentUserPage - 1) * 10, currentUserPage * 10).map((user) => (
                   <li key={user._id} className="flex min-w-0 items-center gap-3 rounded-xl border border-[#494848]/70 bg-[#111110]/60 p-3">
                     {user.profileImage?.secure_url
                       ? <img className="size-11 shrink-0 rounded-full object-cover" src={user.profileImage.secure_url} alt="" />

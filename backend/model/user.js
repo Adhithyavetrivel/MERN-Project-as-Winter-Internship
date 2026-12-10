@@ -14,7 +14,8 @@ const userSchema = new mongoose.Schema({
   },
   organization: { type: String, trim: true, default: "", maxlength: 150 },
   password: { type: String, required: true, minlength: 8, select: false },
-  role: { type: String, enum: ["member", "admin"], default: "member", required: true },
+  role: { type: String, enum: ["member", "employee", "manager", "admin"], default: "employee", required: true },
+  active: { type: Boolean, default: true },
   profileImage: {
     type: new mongoose.Schema({
       secure_url: { type: String, required: true },

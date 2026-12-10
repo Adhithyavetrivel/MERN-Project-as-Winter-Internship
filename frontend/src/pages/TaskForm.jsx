@@ -23,6 +23,7 @@ const defaultValues = {
   description: "",
   assignedEmployee: "",
   priority: "",
+  project: "",
   dueDate: "",
   taskStatus: "",
 };
@@ -32,8 +33,14 @@ function FieldError({ message }) {
   return <p className="task-error" role="alert">{message}</p>;
 }
 
-function TaskForm() {
+function TaskForm({ user }) {
+  const statusOnly = !["admin", "manager"].includes(user.role);
+  const [comments, setComments] = useState([]);
+  const [comment, setComment] = useState("");
+  const [commentError, setCommentError] = useState("");
+  const [commentBusy, setCommentBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [projects, setProjects] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -46,7 +53,7 @@ function TaskForm() {
     reset,
     formState: { errors, isSubmitting },
   } = useForm({
-    resolver: zodResolver(id ? taskSchema : createTaskSchema),
+    resolver: zodResolver(statusOnly ? taskSchema.pick({ taskStatus: true }) : id ? taskSchema : createTaskSchema),
     defaultValues,
     mode: "onBlur",
   });
@@ -54,11 +61,14 @@ function TaskForm() {
   useEffect(() => {
     const request = new AbortController();
     Promise.all([
-      api.get("/users", { signal: request.signal }),
-      id ? api.get(`/tasks/${id}`, { signal: request.signal }) : null
-    ]).then(([users, task]) => {
+      statusOnly ? { data: [user] } : api.get("/users/assignees", { signal: request.signal }),
+      id ? api.get(`/tasks/${id}`, { signal: request.signal }) : null,
+      statusOnly ? { data: [] } : api.get("/projects", { signal: request.signal })
+    ]).then(([users, task, availableProjects]) => {
+      setProjects(availableProjects.data.filter((project) => user.role === "admin" || project.manager === user._id));
       setEmployees(users.data);
       if (task) {
+        setComments(task.data.comments ?? []);
         const values = Object.fromEntries(Object.keys(defaultValues).map((key) => [key, task.data[key] ?? ""]));
         values.dueDate = values.dueDate.slice(0, 10);
         reset(values);
@@ -69,17 +79,33 @@ function TaskForm() {
       if (!request.signal.aborted) setLoading(false);
     });
     return () => request.abort();
-  }, [id, reset]);
+  }, [id, reset, statusOnly, user]);
+
+  async function submitComment(event) {
+    event.preventDefault();
+    setCommentBusy(true);
+    setCommentError("");
+    try {
+      const { data } = await api.post(`/tasks/${id}/comments`, { message: comment });
+      setComments((items) => [...items, data].slice(-100));
+      setComment("");
+    } catch (error) {
+      setCommentError(apiMessage(error, "Unable to post the comment."));
+    } finally {
+      setCommentBusy(false);
+    }
+  }
 
   const onSubmit = async (data) => {
     setSubmitted(false);
     setSaveError("");
     try {
+      const payload = data;
       if (id) {
-        await api.put(`/tasks/${id}`, data);
-        reset(data);
+        await api.put(`/tasks/${id}`, payload);
+        reset(undefined, { keepValues: true });
       } else {
-        await api.post("/tasks", data);
+        await api.post("/tasks", payload);
         reset(defaultValues);
       }
       setSubmitted(true);
@@ -133,6 +159,7 @@ function TaskForm() {
                 <ClipboardList size={18} aria-hidden="true" />
                 <input
                   id="taskTitle"
+                  readOnly={statusOnly}
                   type="text"
                   placeholder="e.g. Prepare quarterly project report"
                   autoComplete="off"
@@ -149,6 +176,7 @@ function TaskForm() {
                 <FileText size={18} aria-hidden="true" />
                 <textarea
                   id="description"
+                  readOnly={statusOnly}
                   placeholder="Describe the task, expected outcome and any important details..."
                   rows={4}
                   aria-invalid={Boolean(errors.description)}
@@ -157,6 +185,14 @@ function TaskForm() {
               </div>
               <FieldError message={errors.description?.message} />
             </div>
+
+            {!statusOnly && <div className="task-group">
+              <label htmlFor="project">Project</label>
+              <select id="project" className="task-input" {...register("project")}>
+                <option value="">No project</option>
+                {projects.map((project) => <option key={project._id} value={project._id}>{project.name}</option>)}
+              </select>
+            </div>}
 
             <div className="task-row">
               <div className="task-group">
@@ -167,6 +203,7 @@ function TaskForm() {
                   <UserRound size={18} aria-hidden="true" />
                   <select
                     id="assignedEmployee"
+                    disabled={statusOnly}
                     aria-invalid={Boolean(errors.assignedEmployee)}
                     {...register("assignedEmployee")}
                   >
@@ -185,6 +222,7 @@ function TaskForm() {
                   <Flag size={18} aria-hidden="true" />
                   <select
                     id="priority"
+                    disabled={statusOnly}
                     aria-invalid={Boolean(errors.priority)}
                     {...register("priority")}
                   >
@@ -205,6 +243,7 @@ function TaskForm() {
                   <CalendarDays size={18} aria-hidden="true" />
                   <input
                     id="dueDate"
+                    readOnly={statusOnly}
                     type="date"
                     aria-invalid={Boolean(errors.dueDate)}
                     {...register("dueDate")}
@@ -225,6 +264,7 @@ function TaskForm() {
                     <option value="">Select status</option>
                     <option value="Pending">Pending</option>
                     <option value="In Progress">In Progress</option>
+                    <option value="In Review">In Review</option>
                     <option value="Completed">Completed</option>
                   </select>
                 </div>
@@ -247,6 +287,19 @@ function TaskForm() {
               </button>
             </div>
           </form>}
+          {id && !loading && !loadError && <section className="mt-6">
+            <h2>Task comments</h2>
+            <ul className="mb-4 space-y-2">
+              {comments.map((item) => <li key={item._id} className="whitespace-pre-wrap">{item.message}</li>)}
+            </ul>
+            <form className="task-form" onSubmit={submitComment}>
+              <label htmlFor="task-comment">Add a comment</label>
+              <textarea id="task-comment" className="task-input" value={comment} maxLength={2000}
+                onChange={(event) => setComment(event.target.value)} required />
+              <button className="create-btn" disabled={!comment.trim() || commentBusy}>Post comment</button>
+              <FieldError message={commentError} />
+            </form>
+          </section>}
         </div>
       </main>
     </>
