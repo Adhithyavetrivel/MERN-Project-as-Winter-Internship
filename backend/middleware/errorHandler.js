@@ -12,6 +12,6 @@ export default function errorHandler(error, req, res, next) {
   const status = error.status >= 400 && error.status < 600 ? error.status : 500;
   if (status >= 500) console.error(error.name, error.code || status);
   return res.status(status).json({
-    message: status >= 500 && status !== 502 ? "Internal server error." : error.message
+    message: status >= 500 && status !== 502 && status !== 503 ? "Internal server error." : error.message
   });
 }

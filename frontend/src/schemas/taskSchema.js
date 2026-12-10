@@ -24,6 +24,7 @@ export const taskSchema = z.object({
   assignedEmployee: z
     .string()
     .min(1, "Please select an assigned employee."),
+  project: z.string().optional(),
   priority: z.enum(["Low", "Medium", "High"], {
     error: "Please select Low, Medium or High priority.",
   }),
@@ -31,7 +32,7 @@ export const taskSchema = z.object({
     .string()
     .min(1, "Please select a due date.")
     .refine(isValidDate, "Please enter a valid due date."),
-  taskStatus: z.enum(["Pending", "In Progress", "Completed"], {
+  taskStatus: z.enum(["Pending", "In Progress", "In Review", "Completed"], {
     error: "Please select a task status.",
   }),
 });

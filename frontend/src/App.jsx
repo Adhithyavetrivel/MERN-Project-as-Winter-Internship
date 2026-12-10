@@ -30,7 +30,7 @@ function App() {
         <Route
           path="/tasks/new"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute roles={["admin", "manager"]}>
               <TaskForm />
             </ProtectedRoute>
           }
