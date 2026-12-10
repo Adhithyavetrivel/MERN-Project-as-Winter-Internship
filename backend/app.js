@@ -1,4 +1,3 @@
-import { fileURLToPath } from "node:url";
 import cookieParser from "cookie-parser";
 import authenticate, { requireAdmin } from "./middleware/authenticate.js";
 import express from "express";
@@ -37,11 +36,6 @@ app.get("/api/hello", (req, res) => {
     technology: "Node.js + Express"
   });
 });
-if (process.env.SERVE_FRONTEND === "true") {
-  const directory = fileURLToPath(new URL("../frontend/dist/", import.meta.url));
-  app.use(express.static(directory));
-  app.get(/^\/(?!api(?:\/|$)).*/, (req, res) => res.sendFile("index.html", { root: directory }));
-}
 app.use((req, res) => res.status(404).json({ message: "Route not found." }));
 app.use(errorHandler);
 
