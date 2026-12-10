@@ -1,6 +1,6 @@
 export default {
   origin(origin, callback) {
-    const allowedOrigin = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
+    const allowedOrigin = (process.env.FRONTEND_ORIGIN || process.env.RENDER_EXTERNAL_URL) || "http://localhost:5173";
     if (origin && origin !== allowedOrigin) {
       return callback(Object.assign(new Error("Origin is not allowed."), { status: 403 }));
     }

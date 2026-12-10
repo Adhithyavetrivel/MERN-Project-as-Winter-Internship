@@ -9,7 +9,7 @@ try {
     throw new Error("Set MONGO_URI and JWT_SECRET before starting the server.");
   }
   if (process.env.NODE_ENV === "production") {
-    const origin = process.env.FRONTEND_ORIGIN;
+    const origin = (process.env.FRONTEND_ORIGIN || process.env.RENDER_EXTERNAL_URL);
     const url = origin ? new URL(origin) : null;
     if (!url || url.protocol !== "https:" || url.origin !== origin) {
       throw new Error("Set FRONTEND_ORIGIN to the exact HTTPS frontend origin.");

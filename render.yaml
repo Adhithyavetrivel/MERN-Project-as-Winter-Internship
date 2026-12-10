@@ -2,9 +2,9 @@ services:
   - type: web
     name: pulseworks-api
     runtime: node
-    rootDir: backend
-    buildCommand: npm ci
-    startCommand: npm start
+    plan: free
+    buildCommand: npm ci --prefix frontend --include=dev && npm run build --prefix frontend && npm ci --prefix backend --omit=dev
+    startCommand: npm start --prefix backend
     healthCheckPath: /api/hello
     envVars:
       - key: NODE_ENV
@@ -13,10 +13,12 @@ services:
         generateValue: true
       - key: MONGO_URI
         sync: false
-      - key: FRONTEND_ORIGIN
-        sync: false
-      - key: COOKIE_CROSS_SITE
+      - key: VITE_API_BASE_URL
+        value: /api
+      - key: SERVE_FRONTEND
         value: "true"
+      - key: COOKIE_CROSS_SITE
+        value: "false"
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
