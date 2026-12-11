@@ -15,7 +15,7 @@ services:
       - key: MONGO_URI
         sync: false
       - key: FRONTEND_ORIGIN
-        sync: false
+        value: https://pulseworks-ai-jet.vercel.app
       - key: COOKIE_CROSS_SITE
         value: "true"
       - key: GEMINI_API_KEY
