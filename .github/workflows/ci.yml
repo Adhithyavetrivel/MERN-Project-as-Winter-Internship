@@ -84,6 +84,14 @@ jobs:
       - name: Install Snyk CLI
         run: npm install --global snyk
 
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
       - name: Scan backend dependencies
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
